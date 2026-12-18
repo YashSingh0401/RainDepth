@@ -1,0 +1,23 @@
+# Virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Regenerable large artifacts & binaries
+models/*.joblib
+!models/.gitkeep
+data/bhopal_weather_features.csv
+
+# Local presentation drafts & Office lock files
+*.pptx
+~$*
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
