@@ -16,5 +16,7 @@
 | LightGBM Tweedie | Proposed Primary (Track A) | 2.244 | 5.520 | 28.7% | 64.26 |
 | XGBoost Tweedie | GBDT Tweedie Benchmark | 2.260 | 5.510 | 32.4% | 65.64 |
 | Two-Stage Hurdle | Proposed Primary (Track B) | 2.182 | 5.502 | 7.4% | 65.38 |
+| LightGBM Quantile 10 | Uncertainty Quantification | 2.849 | 7.443 | 1.8% | 75.64 |
+| LightGBM Quantile 90 | Uncertainty Quantification | 4.127 | 7.820 | 57.8% | 26.88 |
 
 **Best Test MAE Model**: `Two-Stage Hurdle` (2.182 mm, 95% CI [1.878, 2.524])

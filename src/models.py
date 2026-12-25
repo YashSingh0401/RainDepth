@@ -401,3 +401,41 @@ def train_two_stage_hurdle(
             "val_stage1_pr_auc": float(val_pr_auc),
         },
     )
+
+
+def train_lightgbm_quantile(
+    X_train: pd.DataFrame,
+    y_train: np.ndarray,
+    X_val: pd.DataFrame,
+    y_val: np.ndarray,
+    quantile: float,
+) -> TrainedModelBundle:
+    """Train LightGBM regressor using quantile loss for uncertainty quantification."""
+    pre = build_tree_preprocessor()
+    X_tr = pre.fit_transform(X_train)
+    X_va = pre.transform(X_val)
+
+    model = lgb.LGBMRegressor(
+        objective="quantile",
+        alpha=quantile,
+        learning_rate=0.05,
+        n_estimators=1000,
+        num_leaves=31,
+        random_state=RANDOM_SEED,
+        n_jobs=-1,
+        verbose=-1,
+    )
+    model.fit(
+        X_tr,
+        y_train,
+        eval_set=[(X_va, y_val)],
+        callbacks=[lgb.early_stopping(50, verbose=False)],
+    )
+
+    return TrainedModelBundle(
+        name=f"LightGBM Quantile {int(quantile * 100)}",
+        role="Uncertainty Quantification",
+        model=model,
+        preprocessor=pre,
+        params={"quantile": quantile, "best_iteration": int(model.best_iteration_ or 0)},
+    )

@@ -16,6 +16,9 @@ data/bhopal_weather_features.csv
 *.pptx
 ~$*
 
+# Unrelated local sub-repos
+claude-token-efficient/
+
 # OS & editor files
 .DS_Store
 Thumbs.db

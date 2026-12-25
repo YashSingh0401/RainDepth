@@ -21,11 +21,16 @@ def _compute_days_since_rain(rain_series: pd.Series, wet_threshold: float = 0.1)
     return pd.Series(counts, index=rain_series.index)
 
 
-def build_feature_dataframe(raw_df: pd.DataFrame) -> pd.DataFrame:
+def build_feature_dataframe(
+    raw_df: pd.DataFrame,
+    include_unlabeled_tail: bool = False,
+) -> pd.DataFrame:
     """Create strictly causal features at day t to predict day t+1 rainfall (mm).
 
     Returns a DataFrame containing DATE_COL, target_date, all engineered features,
-    and TARGET_COL, sorted chronologically with warmup/tail NaN target rows removed.
+    and TARGET_COL, sorted chronologically with warmup rows removed. When
+    include_unlabeled_tail=False (training/eval), rows without a known next-day
+    target are dropped; when True (live inference), the latest row is retained.
     """
     df = raw_df.sort_values(DATE_COL).reset_index(drop=True).copy()
 
@@ -91,8 +96,11 @@ def build_feature_dataframe(raw_df: pd.DataFrame) -> pd.DataFrame:
     # Keep DATE_COL and target_date for chronological splitting and audit checks.
     df = df.drop(columns=["wind_direction_dominant", "rain_mm"])
 
-    # Drop initial 7-day lag warmup rows and final row where target_rain_mm is NaN
-    df = df.iloc[7:].dropna(subset=[TARGET_COL]).reset_index(drop=True)
+    # Drop initial 7-day lag warmup rows (and final unlabeled row unless predicting live)
+    df = df.iloc[7:]
+    if not include_unlabeled_tail:
+        df = df.dropna(subset=[TARGET_COL])
+    df = df.reset_index(drop=True)
     return df
 
 

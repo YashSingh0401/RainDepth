@@ -14,12 +14,14 @@ from src.models import (
     MeanBaseline,
     PersistenceBaseline,
     TrainedModelBundle,
+    train_lightgbm_quantile,
     train_lightgbm_tweedie,
     train_random_forest_baseline,
     train_ridge_baseline,
     train_two_stage_hurdle,
     train_xgboost_tweedie,
 )
+from src.pipeline import RainDepthInferencePipeline
 from src.preprocessing import chronological_split
 
 
@@ -60,6 +62,8 @@ def run_training_pipeline(force_refresh_data: bool = False) -> dict[str, Any]:
         train_lightgbm_tweedie(X_train, y_train, X_val, y_val),
         train_xgboost_tweedie(X_train, y_train, X_val, y_val),
         train_two_stage_hurdle(X_train, y_train, X_val, y_val),
+        train_lightgbm_quantile(X_train, y_train, X_val, y_val, quantile=0.10),
+        train_lightgbm_quantile(X_train, y_train, X_val, y_val, quantile=0.90),
     ]
 
     # Save fitted models & feature schema via Joblib
@@ -72,10 +76,17 @@ def run_training_pipeline(force_refresh_data: bool = False) -> dict[str, Any]:
         "LightGBM Tweedie": "lightgbm_tweedie.joblib",
         "XGBoost Tweedie": "xgboost_tweedie.joblib",
         "Two-Stage Hurdle": "two_stage_hurdle.joblib",
+        "LightGBM Quantile 10": "lightgbm_quantile_10.joblib",
+        "LightGBM Quantile 90": "lightgbm_quantile_90.joblib",
     }
     for bundle in bundles:
         joblib.dump(bundle, MODELS_DIR / slug_map[bundle.name])
     joblib.dump(splits.feature_cols, MODELS_DIR / "feature_columns.joblib")
+
+    # Save Unified Inference Pipeline for the best model (Hurdle)
+    hurdle_bundle = next(b for b in bundles if b.name == "Two-Stage Hurdle")
+    inference_pipeline = RainDepthInferencePipeline(hurdle_bundle, splits.feature_cols)
+    inference_pipeline.save(MODELS_DIR / "two_stage_hurdle_pipeline.joblib")
 
     results = []
     preds_map = {}

@@ -64,6 +64,8 @@ RainDepth enforces a strict chronological pipeline (`Train < Validation < Test`)
 | **LightGBM Tweedie** (`p=1.4`) | Proposed Primary (Track A) | 2.244 [1.940, 2.599] | 5.520 | 28.7% | 0.198 | 2.858 |
 | **XGBoost Tweedie** (`p=1.4`) | GBDT Tweedie Benchmark | 2.260 [1.946, 2.625] | 5.510 | 32.4% | 0.218 | 3.048 |
 | **Two-Stage Hurdle** | **Proposed Primary (Track B)** | **2.182 [1.878, 2.524]** | **5.502** | **7.4%** | **0.122** | **2.635** |
+| LightGBM Quantile 10 (P10) | Uncertainty Lower Bound | 2.849 [2.439, 3.346] | 7.443 | 1.8% | 0.007 | 2.142 |
+| LightGBM Quantile 90 (P90) | Uncertainty Upper Bound | 4.127 [3.709, 4.601] | 7.820 | 57.8% | 0.941 | 7.632 |
 
 > Full intensity-bucketed breakdowns (Dry `0 mm`, Light `0.1–10 mm`, Moderate `10–50 mm`, Heavy `>50 mm`) and bootstrap confidence intervals are saved in [`reports/metrics_summary.json`](reports/metrics_summary.json) and [`reports/evaluation_report.md`](reports/evaluation_report.md).
 
@@ -95,11 +97,15 @@ RainDepth/
 │   ├── data_loader.py               # Open-Meteo archive ingestion & physical schema validation
 │   ├── features.py                  # Strictly causal lag, rolling, synoptic & cyclical features
 │   ├── preprocessing.py             # Chronological Train/Val/Test split & train-only pipelines
-│   ├── models.py                    # Baselines, Tweedie GBDTs & Two-Stage Hurdle regressor
+│   ├── models.py                    # Baselines, Tweedie, Two-Stage Hurdle & Quantile models
+│   ├── pipeline.py                  # Unified RainDepthInferencePipeline wrapper
+│   ├── schemas.py                   # Pandera RawWeatherSchema validation
+│   ├── serve.py                     # FastAPI /health and /predict serving endpoints
 │   ├── evaluate.py                  # Bucketed metrics, bootstrap CIs, SHAP & figure generation
 │   └── train.py                     # End-to-end training & serialization orchestrator
 ├── tests/
-│   └── test_pipeline.py             # Automated TC-01..TC-05 validation & leakage invariance tests
+│   ├── test_causality.py            # Target alignment & lag causality unit tests
+│   └── test_pipeline.py             # Automated TC-01..TC-07 validation, schema & API tests
 ├── predict.py                       # Saved-model CLI for next-day mm inference
 ├── pytest.ini                       # Pytest configuration
 ├── requirements.txt                 # Pinned Python dependencies
@@ -145,8 +151,12 @@ Uses cached `data/bhopal_weather_raw.csv` (or pass `--refresh-data` to re-fetch 
 | `TC-04` | Dry-day false drizzle & Dry MAE of Tweedie/Hurdle strictly below Ridge baseline |
 | `TC-05` | Finite MAE, RMSE, and bias logged on heavy storm events (`>50 mm`) |
 
-### 4. Run Saved-Model Inference
+### 4. Run Saved-Model Inference & FastAPI Server
 
 ```bash
+# CLI inference on recent rows
 .venv\Scripts\python.exe predict.py --model-file two_stage_hurdle.joblib --last-n 10
+
+# Start FastAPI prediction server (/health, /predict)
+.venv\Scripts\uvicorn.exe src.serve:app --host 0.0.0.0 --port 8000
 ```
